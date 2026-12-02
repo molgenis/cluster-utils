@@ -1,5 +1,6 @@
 #!/bin/bash
 
+set -u
 set -o pipefail
 
 #
@@ -16,9 +17,12 @@ set -o pipefail
         max_cpus=$(scontrol show node "${nodelist}" 2>/dev/null | grep -oP 'CPUEfctv=\K[^ ]*' | sort -nu | paste -sd, -)
         realmem=$(scontrol show node "${nodelist}" 2>/dev/null | grep -oP 'RealMemory=\K[0-9]+' | sort -nu | paste -sd, -)
         memspec=$(scontrol show node "${nodelist}" 2>/dev/null | grep -oP 'MemSpecLimit=\K[0-9]+' | sort -nu | paste -sd, -)
-        max_mem=$(("${realmem}" - "${memspec}"))
-
+        if [[ -n "${realmem}" && -n "${memspec}" ]]; then
+            max_mem=$(("${realmem}" - "${memspec}"))
+        else
+            unset max_mem
+        fi
         printf '%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s\n' \
-            "${partition}" "${nodes}" "${state}" "${weight}" "${sct}" "${max_cpus}" "${max_mem}" "${tmpdisk}" "${features}" "${timelimit}" "${nodelist}" "${reason}"
+            "${partition}" "${nodes}" "${state}" "${weight}" "${sct}" "${max_cpus:-?}" "${max_mem:-?}" "${tmpdisk}" "${features}" "${timelimit}" "${nodelist}" "${reason}"
     done
 } | column -t -s '|'
